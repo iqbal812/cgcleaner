@@ -1,0 +1,79 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>मुख्य पृष्ठ</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari&display=swap');
+
+    body {
+      margin: 0;
+      font-family: 'Noto Sans Devanagari', sans-serif;
+      background: linear-gradient(270deg, #ff7e5f, #feb47b, #4facfe, #00f2fe);
+      background-size: 800% 800%;
+      animation: gradientBG 10s ease infinite;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    @keyframes gradientBG {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    h1 {
+      font-size: 2rem;
+      color: white;
+      margin-bottom: 30px;
+      text-shadow: 2px 2px 5px rgba(0, 0, 0, 0.5);
+    }
+
+    .btn {
+      width: 80%;
+      max-width: 320px;
+      padding: 15px;
+      margin: 12px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 15px;
+      color: white;
+      cursor: pointer;
+      animation: bounceLoop 2.5s infinite ease-in-out;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .btn:hover {
+      transform: scale(1.08);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    .reg { background: #ff6f61; animation-delay: 0s; }
+    .mat { background: #00c853; animation-delay: 0.5s; }
+    .tre { background: #ff9800; animation-delay: 1s; }
+    .abt { background: #3f51b5; animation-delay: 1.5s; }
+
+    @keyframes bounceLoop {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>धोबी समाज आपका स्वागत करता है</h1>
+  <h2>राजातालबा रायपुर (छ.ग.)</h2>
+
+  <button class="btn reg" onclick="location.href='Member.html'">सदस्य पंजीकरण</button>
+  <button class="btn mat" onclick="location.href='material.html'">सामग्री वितरण</button>
+  <button class="btn tre" onclick="location.href='inout.html'">कोषागार</button>
+  <button class="btn abt" onclick="location.href='about.html'">हमारे बारे में</button>
+
+</body>
+</html>

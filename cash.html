@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>कैश बुक रिपोर्ट</title>
+<style>
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #f0f8ff;
+    margin: 0;
+    padding: 1rem;
+  }
+  h1 { text-align: center; color: #005f73; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+    background: white;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  th, td {
+    border: 1px solid #999;
+    padding: 0.5rem;
+    text-align: center;
+  }
+  th { background-color: #caf0f8; }
+  .credit { color: green; font-weight: bold; }
+  .debit { color: red; font-weight: bold; }
+  .btn {
+    padding: 0.5rem 1rem;
+    margin: 5px;
+    background: linear-gradient(to right, #00b4d8, #0077b6);
+    color: white;
+    border: none;
+    border-radius: 20px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn:hover { transform: scale(1.05); }
+</style>
+</head>
+<body>
+
+<h1>📊 कैश बुक रिपोर्ट</h1>
+<div style="text-align:center;">
+  <button class="btn" onclick="window.print()">🖨️ प्रिंट</button>
+  <button class="btn" onclick="exportToExcel()">📤 एक्सेल में सेव</button>
+</div>
+
+<div id="reportTable"></div>
+
+<script>
+  let entries = JSON.parse(localStorage.getItem("cashbook") || "[]");
+
+  function renderReport() {
+    if (!entries.length) {
+      document.getElementById("reportTable").innerHTML = "<p>कोई एंट्री नहीं</p>";
+      return;
+    }
+
+    let totalCredit = 0, totalDebit = 0;
+    const rows = entries.map(e => {
+      if (e.type === "जमा") totalCredit += e.amount;
+      else totalDebit += e.amount;
+      return `<tr>
+        <td>${e.mode}</td>
+        <td>${e.date}</td>
+        <td>${e.desc}</td>
+        <td class="${e.type === 'जमा' ? 'credit' : 'debit'}">${e.type}</td>
+        <td>₹${e.amount.toFixed(2)}</td>
+      </tr>`;
+    }).join("");
+
+    document.getElementById("reportTable").innerHTML = `
+      <table>
+        <tr>
+          <th>डेटा प्रकार</th>
+          <th>दिनांक</th>
+          <th>विवरण</th>
+          <th>प्रकार</th>
+          <th>राशि</th>
+        </tr>
+        ${rows}
+        <tr style="font-weight:bold;">
+          <td colspan="3">कुल</td>
+          <td class="credit">जमा: ₹${totalCredit.toFixed(2)}</td>
+          <td class="debit">खर्च: ₹${totalDebit.toFixed(2)}</td>
+        </tr>
+      </table>
+    `;
+  }
+
+  function exportToExcel() {
+    let csv = "डेटा प्रकार,दिनांक,विवरण,प्रकार,राशि\n";
+    entries.forEach(e => {
+      csv += `${e.mode},${e.date},${e.desc},${e.type},${e.amount}\n`;
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "Cashbook_Report.csv";
+    link.click();
+  }
+
+  renderReport();
+</script>
+</body>
+</html>

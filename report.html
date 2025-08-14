@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>रिपोर्ट / एक्सपोर्ट</title>
+<style>
+  :root{--bg1:#232526;--bg2:#414345}
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:system-ui, Arial; color:#fff; min-height:100vh;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    display:flex; flex-direction:column; align-items:center;
+  }
+  header{padding:18px 16px 6px; text-align:center}
+  h2{margin:0 0 6px}
+  .wrap{width:min(1100px,96%); margin:8px auto 20px}
+  .toolbar{display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 12px}
+  .btn{border:0; border-radius:14px; padding:12px 14px; font-weight:800; font-size:15px; color:#0b1726;
+       background:linear-gradient(45deg,#00b09b,#96c93d); box-shadow:0 10px 22px rgba(0,0,0,.25);
+       transition:transform .15s, box-shadow .15s}
+  .btn.alt{background:linear-gradient(45deg,#ff512f,#dd2476); color:#fff}
+  .btn:hover{transform:scale(1.03); box-shadow:0 14px 28px rgba(0,0,0,.28)}
+  .card{background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); border-radius:14px; padding:10px; margin:10px 0}
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  th,td{border:1px solid rgba(255,255,255,.25); padding:8px; text-align:left; vertical-align:top}
+  th{background:rgba(0,0,0,.25)}
+  .muted{opacity:.9; font-size:12px}
+  .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;}
+</style>
+</head>
+<body>
+  <header>
+    <h2>📊 रिपोर्ट / एक्सपोर्ट</h2>
+    <div class="muted">स्टॉक स्थिति व सभी मल्टी-आइटम ट्रांज़ैक्शन • Excel में एक्सपोर्ट</div>
+  </header>
+
+  <div class="wrap">
+    <div class="toolbar">
+      <button class="btn" onclick="exportXLS()">⬇️ एक्सेल एक्सपोर्ट</button>
+      <button class="btn alt" onclick="window.print()">🖨️ प्रिंट रिपोर्ट</button>
+      <button class="btn alt" onclick="location.href='index.html'">🏠 होम</button>
+    </div>
+
+    <div class="card">
+      <h3>उपलब्ध स्टॉक</h3>
+      <table id="tStock">
+        <thead><tr><th>आइटम</th><th>श्रेणी</th><th>यूनिट</th><th>उपलब्ध मात्रा</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>सभी ट्रांज़ैक्शन</h3>
+      <table id="tTx">
+        <thead>
+          <tr><th>आईडी</th><th>दिनांक</th><th>प्रकार</th><th>किराएदार</th><th>मोबाइल</th><th>आइटम (नाम × मात्रा)</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+  const LS_STOCK='stockItems', LS_TX='transactions';
+  const get=(k)=>JSON.parse(localStorage.getItem(k)||'[]');
+  const esc=s=>(s??'').toString().replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]))
+
+  function render(){
+    const stock=get(LS_STOCK), tx=get(LS_TX);
+
+    // स्टॉक
+    const tb1=document.querySelector('#tStock tbody'); tb1.innerHTML='';
+    stock.forEach(s=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${esc(s.name)}</td><td>${esc(s.category||'')}</td><td>${esc(s.unit)}</td><td>${s.qtyAvailable}</td>`;
+      tb1.appendChild(tr);
+    });
+
+    // ट्रांज़ैक्शन
+    const tb2=document.querySelector('#tTx tbody'); tb2.innerHTML='';
+    tx.sort((a,b)=> (b.createdAt||0)-(a.createdAt||0)).forEach(t=>{
+      const itemsStr = (t.items||[]).map(i=>`${esc(i.name)} × ${i.qty}${i.unit?(' '+esc(i.unit)) : ''}`).join(', ');
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td class="mono">${esc(t.id)}</td><td>${esc(t.date||'')}</td><td>${t.type==='RENT'?'किराया':'वापसी'}</td>
+                    <td>${esc(t.renter||'-')}</td><td>${esc(t.mobile||'-')}</td><td>${itemsStr}</td>`;
+      tb2.appendChild(tr);
+    });
+  }
+
+  function exportXLS(){
+    const wb=XLSX.utils.book_new();
+
+    // शीट 1: स्टॉक
+    const stock=get(LS_STOCK).map(s=>({आइटम:s.name, श्रेणी:s.category||'', यूनिट:s.unit, उपलब्ध:s.qtyAvailable}));
+    const ws1=XLSX.utils.json_to_sheet(stock);
+    XLSX.utils.book_append_sheet(wb, ws1, 'Stock');
+
+    // शीट 2: ट्रांज़ैक्शन (फ्लैट पंक्तियाँ)
+    const tx=get(LS_TX);
+    const flat=[];
+    tx.forEach(t=>{
+      (t.items||[]).forEach(i=>{
+        flat.push({
+          आईडी:t.id, दिनांक:t.date, प्रकार:(t.type==='RENT'?'किराया':'वापसी'),
+          किराएदार:t.renter||'', मोबाइल:t.mobile||'',
+          आइटम:i.name, यूनिट:i.unit||'', मात्रा:i.qty
+        });
+      });
+    });
+    const ws2=XLSX.utils.json_to_sheet(flat);
+    XLSX.utils.book_append_sheet(wb, ws2, 'Transactions');
+
+    XLSX.writeFile(wb, 'kiraya_report.xlsx');
+  }
+
+  render();
+</script>
+</body>
+</html>

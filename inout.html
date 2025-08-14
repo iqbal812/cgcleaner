@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>कैश बुक और बैंक </title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f0f8ff;
+    }
+    header {
+      background-color: #005f73;
+      color: white;
+      padding: 1rem;
+      text-align: center;
+    }
+    main {
+      padding: 1rem;
+    }
+    .entry-form, .report-section {
+      background: white;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    label {
+      display: block;
+      margin-top: 0.5rem;
+    }
+    input, select {
+      width: 100%;
+      padding: 0.5rem;
+      margin-top: 0.2rem;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+    }
+    button {
+      margin-top: 1rem;
+      padding: 0.7rem 1.5rem;
+      background: linear-gradient(to right, #00b4d8, #0077b6);
+      color: white;
+      border: none;
+      border-radius: 20px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    button:hover {
+      transform: scale(1.05);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+    }
+    th, td {
+      border: 1px solid #999;
+      padding: 0.5rem;
+      text-align: center;
+    }
+    th {
+      background-color: #caf0f8;
+    }
+    .credit { color: green; font-weight: bold; }
+    .debit { color: red; font-weight: bold; }
+    .section-heading {
+      background-color: #90e0ef;
+      padding: 0.5rem;
+      border-radius: 5px;
+      margin-top: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>कैश बुक और बैंक एंट्री </h1>
+  </header>
+  <main>
+    <div class="entry-form">
+      <h2>नई एंट्री जोड़ें</h2>
+      <label>दिनांक:</label>
+      <input type="date" id="date" />
+
+      <label>विवरण:</label>
+      <input type="text" id="desc" placeholder="जैसे - दुकान से खरीदारी" />
+
+      <label>प्रकार:</label>
+      <select id="type">
+        <option value="जमा">जमा</option>
+        <option value="खर्च">खर्च</option>
+      </select>
+
+      <label>राशि (₹):</label>
+      <input type="number" id="amount" />
+
+      <label>लेन-देन का प्रकार:</label>
+      <select id="mode">
+        <option value="कैश">कैश</option>
+        <option value="बैंक">बैंक</option>
+      </select>
+
+      <button onclick="saveEntry()">सेव करें</button>
+      <button onclick="location.href='cash.html'">📄 सभी रिपोर्ट देखें</button>
+
+    </div>
+
+    <div class="report-section">
+      <h2>🟩 कैश रिपोर्ट</h2>
+      <div id="cashReport"></div>
+
+      <h2>🟦 बैंक रिपोर्ट</h2>
+      <div id="bankReport"></div>
+
+      <button onclick="exportToExcel()">📤 एक्सेल में एक्सपोर्ट करें</button>
+    </div>
+  </main>
+
+  <script>
+    let entries = JSON.parse(localStorage.getItem("cashbook") || "[]");
+
+    function saveEntry() {
+      const entry = {
+        date: document.getElementById("date").value,
+        desc: document.getElementById("desc").value,
+        type: document.getElementById("type").value,
+        amount: parseFloat(document.getElementById("amount").value),
+        mode: document.getElementById("mode").value
+      };
+      entries.push(entry);
+      localStorage.setItem("cashbook", JSON.stringify(entries));
+      renderReports();
+    }
+
+    function renderReports() {
+      const cash = entries.filter(e => e.mode === "कैश");
+      const bank = entries.filter(e => e.mode === "बैंक");
+      document.getElementById("cashReport").innerHTML = generateTable(cash);
+      document.getElementById("bankReport").innerHTML = generateTable(bank);
+    }
+
+    function generateTable(data) {
+      if (data.length === 0) return "<p>कोई एंट्री नहीं</p>";
+      let totalCredit = 0, totalDebit = 0;
+      const rows = data.map(e => {
+        if (e.type === "जमा") totalCredit += e.amount;
+        else totalDebit += e.amount;
+        return `<tr>
+          <td>${e.date}</td>
+          <td>${e.desc}</td>
+          <td class="${e.type === 'जमा' ? 'credit' : 'debit'}">${e.type}</td>
+          <td>₹${e.amount.toFixed(2)}</td>
+        </tr>`;
+      }).join("");
+      return `<table>
+        <tr><th>दिनांक</th><th>विवरण</th><th>प्रकार</th><th>राशि</th></tr>
+        ${rows}
+        <tr style="font-weight:bold;"><td colspan="2">कुल</td>
+          <td class="credit">जमा: ₹${totalCredit.toFixed(2)}</td>
+          <td class="debit">खर्च: ₹${totalDebit.toFixed(2)}</td>
+        </tr>
+      </table>`;
+    }
+
+    function exportToExcel() {
+      let csv = "डेटा प्रकार,दिनांक,विवरण,प्रकार,राशि\n";
+      entries.forEach(e => {
+        csv += `${e.mode},${e.date},${e.desc},${e.type},${e.amount}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement("a");
+      link.setAttribute("href", URL.createObjectURL(blob));
+      link.setAttribute("download", "Cashbook_Report.csv");
+      link.click();
+    }
+
+    renderReports();
+  </script>
+</body>
+</html>

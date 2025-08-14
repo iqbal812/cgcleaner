@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>किराए पर दें / वापस लें</title>
+<style>
+  :root{--a:#0f2027;--b:#203a43;--c:#2c5364}
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:system-ui, Arial; color:#fff;
+    min-height:100vh; background:linear-gradient(135deg,var(--a),var(--b),var(--c)); display:flex; flex-direction:column; align-items:center;
+  }
+  header{padding:18px 16px 6px; text-align:center}
+  h2{margin:0}
+  .card{width:min(700px,94%); background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+        border-radius:16px; padding:16px; margin:12px auto; backdrop-filter:blur(6px); box-shadow:0 10px 24px rgba(0,0,0,.25)}
+  .choice{display:flex; gap:10px; flex-wrap:wrap; margin:8px 0 14px}
+  .radio-pill{display:flex; align-items:center; gap:8px; padding:10px 14px; border:1px solid rgba(255,255,255,.3);
+              border-radius:999px; cursor:pointer; user-select:none; background:rgba(255,255,255,.08)}
+  .radio-pill input{accent-color:#ffd200; transform:scale(1.1)}
+  label{font-size:13px; opacity:.95}
+  select,input{width:100%; padding:12px; margin:6px 0 14px; border-radius:12px; border:1px solid rgba(255,255,255,.25);
+               background:rgba(255,255,255,.12); color:#fff; outline:none}
+  input::placeholder{color:#e7e7e7}
+  .grid{display:grid; grid-template-columns:1fr 120px 140px; gap:10px; align-items:end}
+  .btn{width:100%; border:0; border-radius:14px; padding:12px; font-weight:800; font-size:15px; color:#0b1726;
+       background:linear-gradient(45deg,#f7971e,#ffd200); box-shadow:0 10px 22px rgba(0,0,0,.25); transition:transform .15s, box-shadow .15s}
+  .btn:hover{transform:scale(1.03); box-shadow:0 14px 28px rgba(0,0,0,.28)}
+  .home{background:linear-gradient(45deg,#ff512f,#dd2476); color:#fff}
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  th,td{border:1px solid rgba(255,255,255,.25); padding:8px; text-align:left}
+  th{background:rgba(0,0,0,.25)}
+  .actions button{padding:6px 10px; border-radius:10px}
+  .row{display:flex; gap:10px}
+</style>
+</head>
+<body>
+  <header>
+    <h2>🔘 किराए पर दें / वापस लें</h2>
+    <div style="opacity:.85">कई-आइटम चुनें, ट्रांज़ैक्शन सेव करें और रसीद प्रिंट करें।</div>
+  </header>
+
+  <div class="card">
+    <!-- किराएदार/दिनांक -->
+    <div class="row">
+      <div style="flex:1">
+        <label>किराएदार का नाम</label>
+        <input id="renterName" placeholder="जैसे: राहुल वर्मा"/>
+      </div>
+      <div style="width:160px">
+        <label>मोबाइल</label>
+        <input id="renterMob" inputmode="tel" placeholder="मोबाइल"/>
+      </div>
+      <div style="width:160px">
+        <label>दिनांक</label>
+        <input id="txDate" type="date"/>
+      </div>
+    </div>
+
+    <!-- ऐक्शन -->
+    <div class="choice">
+      <label class="radio-pill"><input type="radio" name="act" value="RENT" checked> किराए पर दें</label>
+      <label class="radio-pill"><input type="radio" name="act" value="RETURN"> वापस लें</label>
+    </div>
+
+    <!-- आइटम जोड़ें -->
+    <div class="grid">
+      <div>
+        <label>आइटम चुनें</label>
+        <select id="itemSelect"></select>
+      </div>
+      <div>
+        <label>मात्रा</label>
+        <input id="itemQty" type="number" inputmode="numeric" placeholder="Qty"/>
+      </div>
+      <div>
+        <button class="btn" onclick="addToCart()">📦 सूची में जोड़ें</button>
+      </div>
+    </div>
+
+    <!-- चुने हुए आइटम -->
+    <div style="margin-top:10px">
+      <table id="cartTable">
+        <thead>
+          <tr><th>#</th><th>आइटम</th><th>यूनिट</th><th>मात्रा</th><th>उपलब्ध (info)</th><th>हटाएँ</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <!-- सेव/रसीद + नेव -->
+    <div class="row" style="margin-top:12px">
+      <button class="btn" style="flex:1" onclick="saveTransaction()">💾 सेव करें + 🖨️ रसीद</button>
+      <button class="btn home" style="width:160px" onclick="location.href='index.html'">🏠 होम</button>
+      <button class="btn" style="width:180px" onclick="location.href='report.html'">📊 रिपोर्ट</button>
+    </div>
+  </div>
+
+<script>
+  // ====== सेटिंग्स ======
+  const SHOP_NAME = 'आपकी दुकान का नाम';
+
+  // ====== स्टोरेज की ======
+  const LS_STOCK='stockItems';
+  const LS_TX='transactions';
+
+  // ====== हेल्पर्स ======
+  const get=(k)=>JSON.parse(localStorage.getItem(k)||'[]');
+  const set=(k,v)=>localStorage.setItem(k, JSON.stringify(v));
+  const uid=()=> 'T'+Math.random().toString(36).slice(2,9);
+  const todayStr=()=> new Date().toISOString().slice(0,10);
+
+  // स्टॉक लोड/सेव
+  const getStock=()=>get(LS_STOCK);
+  const setStock=(a)=>set(LS_STOCK,a);
+
+  // ट्रांज़ैक्शन सेव
+  const getTx=()=>get(LS_TX);
+  const setTx=(a)=>set(LS_TX,a);
+
+  // UI स्टेट
+  let cart=[]; // {itemId,name,unit,qty,availableAtAdd}
+
+  function esc(s){return (s??'').toString().replace(/[&<>"']/g,m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]))}
+
+  function fillItems(){
+    const items=getStock();
+    const sel=document.getElementById('itemSelect');
+    sel.innerHTML='';
+    if(items.length===0){
+      sel.innerHTML='<option value="">कोई स्टॉक नहीं — पहले स्टॉक जोड़ें</option>'; return;
+    }
+    items.forEach(it=>{
+      const o=document.createElement('option');
+      o.value=it.id; o.textContent=`${it.name} (उपलब्ध: ${it.qtyAvailable} ${it.unit})`;
+      sel.appendChild(o);
+    });
+  }
+
+  function addToCart(){
+    const sel=document.getElementById('itemSelect');
+    const id=sel.value;
+    const qty=parseInt(document.getElementById('itemQty').value||'0',10);
+    if(!id){ alert('आइटम चुनें'); return; }
+    if(qty<=0){ alert('मान्य मात्रा दर्ज करें'); return; }
+
+    const stock=getStock();
+    const it=stock.find(x=>x.id===id);
+    if(!it){ alert('आइटम मौजूद नहीं'); return; }
+
+    const act=document.querySelector('input[name="act"]:checked').value; // RENT/RETURN
+    if(act==='RENT' && qty>it.qtyAvailable){ alert('उतनी मात्रा उपलब्ध नहीं है'); return; }
+
+    // अगर कार्ट में पहले से है तो qty जोड़ें
+    const existing=cart.find(x=>x.itemId===id);
+    if(existing){
+      const newQty=existing.qty+qty;
+      if(act==='RENT' && newQty>it.qtyAvailable){ alert('कार्ट कुल मात्रा उपलब्धता से अधिक है'); return; }
+      existing.qty=newQty;
+    }else{
+      cart.push({itemId:id, name:it.name, unit:it.unit, qty:qty, availableAtAdd:it.qtyAvailable});
+    }
+    document.getElementById('itemQty').value='';
+    renderCart();
+  }
+
+  function removeFromCart(id){
+    cart=cart.filter(x=>x.itemId!==id);
+    renderCart();
+  }
+
+  function renderCart(){
+    const tb=document.querySelector('#cartTable tbody');
+    tb.innerHTML='';
+    const stockMap=Object.fromEntries(getStock().map(s=>[s.id,s]));
+    cart.forEach((c,i)=>{
+      const avail=stockMap[c.itemId]?.qtyAvailable ?? c.availableAtAdd;
+      const tr=document.createElement('tr');
+      tr.innerHTML=`<td>${i+1}</td><td>${esc(c.name)}</td><td>${esc(c.unit)}</td><td>${c.qty}</td>
+                    <td>${avail}</td>
+                    <td class="actions"><button onclick="removeFromCart('${c.itemId}')">हटाएँ</button></td>`;
+      tb.appendChild(tr);
+    });
+  }
+
+  function printReceiptHindi({type,renter,mobile,date,items}){
+    const timeStr = new Date().toLocaleString('hi-IN');
+    const title   = (type==='RENT') ? 'किराया रसीद' : 'वापसी रसीद';
+    const rows = items.map((it,idx)=>`
+      <tr>
+        <td>${idx+1}</td>
+        <td>${esc(it.name)}</td>
+        <td>${it.qty} ${esc(it.unit||'')}</td>
+      </tr>
+    `).join('');
+    const html = `
+      <html lang="hi"><head><meta charset="UTF-8"><title>${title}</title>
+      <style>
+        body{font-family:system-ui,Arial;margin:20px;color:#111}
+        .box{max-width:620px;margin:0 auto;border:1px dashed #888;padding:16px;border-radius:8px}
+        h2,h3{margin:6px 0;text-align:center}
+        table{width:100%;border-collapse:collapse;margin-top:8px}
+        th,td{border:1px solid #999;padding:6px 4px}
+        .meta{margin:6px 0}
+        .foot{margin-top:12px;font-size:12px;color:#333}
+        @media print {.noprint{display:none}}
+      </style></head><body>
+      <div class="box">
+        <h2>${esc(SHOP_NAME)}</h2>
+        <div class="meta"><b>किराएदार:</b> ${esc(renter||'-')} &nbsp; ${mobile?`<b>मोबाइल:</b> ${esc(mobile)}`:''}</div>
+        <h3>${title}</h3>
+        <div class="meta"><b>कार्य:</b> ${type==='RENT'?'किराए पर दिया':'वापस लिया'}</div>
+        <table><thead><tr><th>#</th><th>सामान</th><th>मात्रा</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="meta"><b>दिनांक/समय:</b> ${date || timeStr}</div>
+        <div class="foot">यह कंप्यूटर जनित रसीद है, हस्ताक्षर आवश्यक नहीं।</div>
+        <div class="noprint" style="text-align:center;margin-top:10px"><button onclick="window.print()">🖨️ प्रिंट</button></div>
+      </div>
+      </body></html>`;
+    const w = window.open('', '_blank');
+    w.document.write(html); w.document.close();
+    setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} }, 200);
+  }
+
+  function saveTransaction(){
+    const renter=document.getElementById('renterName').value.trim();
+    const mobile=document.getElementById('renterMob').value.trim();
+    const date=document.getElementById('txDate').value || todayStr();
+    const type=document.querySelector('input[name="act"]:checked').value; // RENT/RETURN
+
+    if(cart.length===0){ alert('कृपया कम से कम एक आइटम जोड़ें'); return; }
+    if(type==='RENT' && !renter){ alert('किराए पर देने के लिए किराएदार का नाम आवश्यक है'); return; }
+
+    // स्टॉक समायोजन
+    const stock=getStock();
+    // पहले चेक: RENT पर उपलब्धता
+    for(const c of cart){
+      const it=stock.find(s=>s.id===c.itemId);
+      if(!it){ alert('कुछ आइटम स्टॉक में नहीं मिला'); return; }
+      if(type==='RENT' && c.qty>it.qtyAvailable){ alert(`${it.name} के लिए पर्याप्त स्टॉक नहीं`); return; }
+    }
+    // अब अपडेट
+    for(const c of cart){
+      const it=stock.find(s=>s.id===c.itemId);
+      if(type==='RENT'){ it.qtyAvailable -= c.qty; }
+      else { it.qtyAvailable += c.qty; }
+    }
+    setStock(stock);
+
+    // ट्रांज़ैक्शन सेव (मल्टी-आइटम)
+    const txList=getTx();
+    const tx={
+      id:uid(),
+      type, renter, mobile,
+      date, createdAt:Date.now(),
+      items: cart.map(c=>({itemId:c.itemId, name:c.name, unit:c.unit, qty:c.qty}))
+    };
+    txList.push(tx); setTx(txList);
+
+    alert('ट्रांज़ैक्शन सेव हो गया ✅');
+    // रसीद प्रिंट
+    printReceiptHindi({type, renter, mobile, date, items:tx.items});
+
+    // reset
+    cart=[]; renderCart(); fillItems();
+    document.getElementById('renterName').value='';
+    document.getElementById('renterMob').value='';
+  }
+
+  // init
+  (function init(){
+    document.getElementById('txDate').value=todayStr();
+    fillItems(); renderCart();
+  })();
+</script>
+</body>
+</html>

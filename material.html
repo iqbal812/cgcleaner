@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>किराया स्टॉक रजिस्टर</title>
+<style>
+  :root{
+    --gradA:#6a11cb; --gradB:#2575fc;
+    --btnA:#ff512f; --btnB:#dd2476;
+    --btnC:#00b09b; --btnD:#96c93d;
+    --btnE:#f7971e; --btnF:#ffd200;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:system-ui, Arial, sans-serif; color:#fff;
+    min-height:100vh; display:flex; flex-direction:column; align-items:center;
+    background: linear-gradient(135deg,var(--gradA),var(--gradB));
+    background-attachment:fixed;
+  }
+  h1{margin:28px 16px 8px; text-align:center}
+  p.sub{opacity:.9; margin:0 16px 18px; text-align:center}
+  .menu{width:min(520px,94%); display:flex; flex-direction:column; gap:14px; margin:18px auto 36px}
+  .btn{
+    border:0; border-radius:16px; padding:16px; font-size:18px; font-weight:800;
+    color:#fff; width:100%;
+    box-shadow:0 8px 18px rgba(0,0,0,.25);
+    transform:translateZ(0); transition:transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  }
+  .btn:hover,.btn:active{transform:scale(1.04); box-shadow:0 12px 26px rgba(0,0,0,.28); filter:brightness(1.03)}
+  .btn:active{transform:scale(0.99)}
+  .g1{background:linear-gradient(45deg,var(--btnA),var(--btnB))}
+  .g2{background:linear-gradient(45deg,var(--btnC),var(--btnD))}
+  .g3{background:linear-gradient(45deg,var(--btnE),var(--btnF))}
+  .g4{background:linear-gradient(45deg,#3a1c71,#d76d77,#ffaf7b)}
+  footer{margin:auto 0 14px; opacity:.85; font-size:12px}
+</style>
+</head>
+<body>
+  <h1>📦 किराया स्टॉक रजिस्टर</h1>
+  <p class="sub">स्टॉक जोड़ें • कई-आइटम किराए पर दें/वापस लें • रसीद प्रिंट • रिपोर्ट/एक्सेल • ऑफ़लाइन</p>
+
+  <div class="menu">
+    <button class="btn g1" onclick="location.href='add_stock.html'">➕ स्टॉक जोड़ें</button>
+    <button class="btn g2" onclick="location.href='rent_return.html'">🔘 किराए पर दें / वापस लें</button>
+    <button class="btn g3" onclick="location.href='report.html'">📊 रिपोर्ट / एक्सपोर्ट</button>
+    <button class="btn g4" onclick="resetAll()">🧹 सभी डाटा साफ़ करें</button>
+  </div>
+
+  <footer>LocalStorage आधारित • मोबाइल फ्रेंडली</footer>
+
+<script>
+  function resetAll(){
+    if(confirm("क्या आप सभी डाटा (स्टॉक व लेन-देन) हटाना चाहते हैं?")){
+      localStorage.removeItem('stockItems');
+      localStorage.removeItem('transactions');
+      alert("सभी डाटा हटा दिया गया ✅");
+    }
+  }
+</script>
+</body>
+</html>

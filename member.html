@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<title>सदस्य एवं दान प्रबंधन</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+    body { font-family: sans-serif; background: linear-gradient(135deg, #ffecd2, #fcb69f); margin: 0; padding: 0; text-align: center; animation: fadeIn 0.6s ease-in-out; }
+    @keyframes fadeIn { from {opacity: 0;} to {opacity: 1;} }
+    h1 { margin-top: 20px; color: #333; }
+    .btn { display: inline-block; padding: 15px 25px; margin: 10px; border-radius: 8px; background: #ff6f61; color: white; font-weight: bold; text-decoration: none; transition: transform 0.2s, background 0.3s; border: none; cursor: pointer; }
+    .btn:hover { transform: scale(1.05); background: #e85c50; }
+    .container { max-width: 500px; margin: auto; background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-top: 20px; animation: slideUp 0.5s ease-in-out; }
+    @keyframes slideUp { from {transform: translateY(30px); opacity: 0;} to {transform: translateY(0); opacity: 1;} }
+    input, select { width: 100%; padding: 10px; margin: 5px 0 15px; border-radius: 6px; border: 1px solid #ccc; }
+    table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+    table, th, td { border: 1px solid #ccc; }
+    th, td { padding: 8px; text-align: center; }
+    th { background: #ff6f61; color: white; }
+</style>
+</head>
+<body>
+
+<h1>सदस्य एवं दान प्रबंधन</h1>
+
+<div class="container">
+    <h2>सदस्य जोड़ें</h2>
+    <input type="text" id="memberName" placeholder="नाम">
+    <input type="text" id="memberMobile" placeholder="मोबाइल">
+    <button class="btn" onclick="addMember()">जोड़ें</button>
+
+    <h2>दान जोड़ें</h2>
+    <select id="donationMember"></select>
+    <input type="number" id="donationAmount" placeholder="राशि">
+    <input type="date" id="donationDate">
+    <select id="donationMethod">
+        <option>नकद</option>
+        <option>बैंक</option>
+        <option>UPI</option>
+    </select>
+    <button class="btn" onclick="addDonation()">दान सेव करें</button>
+</div>
+
+<div class="container">
+    <h2>सभी दान</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>सदस्य</th>
+                <th>राशि</th>
+                <th>तारीख</th>
+                <th>भुगतान</th>
+            </tr>
+        </thead>
+        <tbody id="donationsTable"></tbody>
+        <tfoot>
+            <tr>
+                <th colspan="4" id="totalDonation">कुल दान: 0</th>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+<script>
+    let members = JSON.parse(localStorage.getItem('members')) || [];
+    let donations = JSON.parse(localStorage.getItem('donations')) || [];
+
+    function saveData() {
+        localStorage.setItem('members', JSON.stringify(members));
+        localStorage.setItem('donations', JSON.stringify(donations));
+    }
+
+    function updateMemberDropdown() {
+        const dropdown = document.getElementById('donationMember');
+        dropdown.innerHTML = "";
+        members.forEach(m => {
+            let opt = document.createElement('option');
+            opt.textContent = m.name;
+            dropdown.appendChild(opt);
+        });
+    }
+
+    function addMember() {
+        let name = document.getElementById('memberName').value.trim();
+        let mobile = document.getElementById('memberMobile').value.trim();
+        if (!name) return alert("कृपया नाम दर्ज करें");
+        members.push({ name, mobile });
+        saveData();
+        updateMemberDropdown();
+        renderDonations();
+        document.getElementById('memberName').value = "";
+        document.getElementById('memberMobile').value = "";
+    }
+
+    function addDonation() {
+        let member = document.getElementById('donationMember').value;
+        let amount = parseFloat(document.getElementById('donationAmount').value);
+        let date = document.getElementById('donationDate').value;
+        let method = document.getElementById('donationMethod').value;
+        if (!member || !amount || !date) return alert("सभी विवरण भरें");
+        donations.push({ member, amount, date, method });
+        saveData();
+        document.getElementById('donationAmount').value = "";
+        document.getElementById('donationDate').value = "";
+        renderDonations();
+    }
+
+    function renderDonations() {
+        const table = document.getElementById('donationsTable');
+        table.innerHTML = "";
+        let total = 0;
+        donations.forEach(d => {
+            total += d.amount;
+            let tr = document.createElement('tr');
+            tr.innerHTML = `<td>${d.member}</td><td>${d.amount}</td><td>${d.date}</td><td>${d.method}</td>`;
+            table.appendChild(tr);
+        });
+        document.getElementById('totalDonation').textContent = "कुल दान: " + total;
+    }
+
+    // पेज लोड होने पर डेटा अपडेट
+    updateMemberDropdown();
+    renderDonations();
+</script>
+
+</body>
+</html>

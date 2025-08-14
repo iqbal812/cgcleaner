@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>स्टॉक जोड़ें</title>
+<style>
+  :root{--bg1:#141e30;--bg2:#243b55;--btn:#00b09b;--btn2:#96c93d}
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:system-ui, Arial; color:#fff;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2)); min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+  }
+  header{width:100%; padding:18px 16px 6px; text-align:center}
+  h2{margin:0 0 4px}
+  .card{
+    width:min(520px,94%); background:rgba(255,255,255,.08); backdrop-filter: blur(6px);
+    border:1px solid rgba(255,255,255,.15); border-radius:16px; padding:16px; margin:12px auto;
+    box-shadow:0 10px 24px rgba(0,0,0,.25);
+  }
+  label{font-size:13px; opacity:.95}
+  input{
+    width:100%; padding:12px; margin:6px 0 14px; border-radius:12px; border:1px solid rgba(255,255,255,.25);
+    background:rgba(255,255,255,.12); color:#fff; outline:none
+  }
+  input::placeholder{color:#e4e4e4}
+  .row{display:flex; gap:10px}
+  .row > div{flex:1}
+  .btn{width:100%; border:0; border-radius:14px; padding:14px; font-weight:800; font-size:16px;
+       color:#0b1726; background:linear-gradient(45deg,var(--btn),var(--btn2));
+       box-shadow:0 10px 22px rgba(0,0,0,.25); transition:transform .15s, box-shadow .15s}
+  .btn:hover{transform:scale(1.03); box-shadow:0 14px 28px rgba(0,0,0,.28)}
+  .nav{display:flex; gap:10px; margin-top:10px}
+  .home{background:linear-gradient(45deg,#ff512f,#dd2476); color:#fff}
+</style>
+</head>
+<body>
+  <header>
+    <h2>➕ स्टॉक जोड़ें / अपडेट करें</h2>
+    <div style="opacity:.85">नया आइटम जोड़ें या उपलब्ध मात्रा बढ़ाएँ।</div>
+  </header>
+
+  <div class="card">
+    <label>आइटम का नाम</label>
+    <input id="name" placeholder="जैसे: प्लास्टिक चेयर" />
+
+    <div class="row">
+      <div>
+        <label>श्रेणी</label>
+        <input id="cat" placeholder="जैसे: फर्नीचर" />
+      </div>
+      <div>
+        <label>यूनिट</label>
+        <input id="unit" placeholder="pcs / set" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>मात्रा</label>
+        <input id="qty" type="number" inputmode="numeric" placeholder="10" />
+      </div>
+      <div>
+        <label>खरीद दिनांक</label>
+        <input id="pdate" type="date" />
+      </div>
+    </div>
+
+    <button class="btn" onclick="saveItem()">💾 स्टॉक में सेव करें</button>
+
+    <div class="nav">
+      <button class="btn home" onclick="location.href='index.html'">🏠 होम</button>
+      <button class="btn" onclick="location.href='report.html'">📊 रिपोर्ट</button>
+    </div>
+  </div>
+
+<script>
+  const LS_STOCK = 'stockItems';
+  function uid(){return 'I'+Math.random().toString(36).slice(2,9)}
+  function getStock(){ return JSON.parse(localStorage.getItem(LS_STOCK)||'[]'); }
+  function setStock(a){ localStorage.setItem(LS_STOCK, JSON.stringify(a)); }
+
+  function saveItem(){
+    const name = document.getElementById('name').value.trim();
+    const cat  = document.getElementById('cat').value.trim();
+    const unit = (document.getElementById('unit').value.trim() || 'pcs');
+    const qty  = parseInt(document.getElementById('qty').value||'0',10);
+    const pdate= document.getElementById('pdate').value || null;
+
+    if(!name || qty<=0){ alert('कृपया नाम व सकारात्मक मात्रा दर्ज करें।'); return; }
+
+    const items = getStock();
+    const existing = items.find(x => x.name.toLowerCase()===name.toLowerCase() && x.unit.toLowerCase()===unit.toLowerCase());
+
+    if(existing){
+      existing.qtyAvailable += qty;
+      existing.qtyAdded = (existing.qtyAdded||0) + qty;
+    }else{
+      items.push({id:uid(), name, category:cat, unit, qtyAvailable:qty, qtyAdded:qty, createdAt:Date.now(), purchaseDate:pdate});
+    }
+    setStock(items);
+    alert('स्टॉक सेव हो गया ✅');
+    ['name','cat','unit','qty','pdate'].forEach(id=>document.getElementById(id).value='');
+  }
+</script>
+</body>
+</html>
