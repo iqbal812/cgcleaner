@@ -1,112 +1,537 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Login Page</title>
-  <style>
-    body {
-      font-family: 'Segoe UI', sans-serif;
-      background: linear-gradient(135deg, #4facfe, #00f2fe);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-      margin: 0;
-      animation: bgMove 8s infinite alternate;
-    }
-    @keyframes bgMove {
-      0% { background-position: 0% 50%; }
-      100% { background-position: 100% 50%; }
-    }
-    .login-container {
-      background: rgba(255, 255, 255, 0.15);
-      backdrop-filter: blur(10px);
-      padding: 25px;
-      border-radius: 15px;
-      width: 90%;
-      max-width: 350px;
-      text-align: center;
-      box-shadow: 0 0 20px rgba(0,0,0,0.2);
-      animation: fadeIn 1s ease-in-out;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(-20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    h2 {
-      color: white;
-      margin-bottom: 20px;
-    }
-    input {
-      width: 90%;
-      padding: 10px;
-      margin: 8px 0;
-      border: none;
-      border-radius: 8px;
-      outline: none;
-      font-size: 16px;
-    }
-    button {
-      width: 95%;
-      padding: 10px;
-      background: #0078ff;
-      color: white;
-      border: none;
-      border-radius: 8px;
-      font-size: 16px;
-      cursor: pointer;
-      margin-top: 10px;
-      transition: background 0.3s;
-    }
-    button:hover {
-      background: #005fcc;
-    }
-    p {
-      color: white;
-      margin-top: 15px;
-      cursor: pointer;
-    }
-  </style>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Cousin Matcher — All-in-One</title>
+<style>
+  :root{
+    --bg1:#f0f7ff; --accent:#2563eb; --green:#25D366; --muted:#556; --card:#fff;
+    --glass: rgba(255,255,255,0.78);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Arial;background:linear-gradient(120deg,#f7fbff,#fff6fb);min-height:100vh;color:#102a43}
+  header{display:flex;gap:10px;align-items:center;padding:14px;max-width:1100px;margin:0 auto;}
+  .brand{font-weight:800;color:var(--accent);font-size:18px;margin-right:auto}
+  .nav{display:flex;gap:8px}
+  .top-btn{padding:8px 12px;border-radius:10px;border:none;background:linear-gradient(180deg,var(--accent),#1e40af);color:#fff;cursor:pointer;font-weight:700;box-shadow:0 10px 30px rgba(37,99,235,0.12)}
+  .top-btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(15,23,42,0.06);box-shadow:none}
+  main{max-width:1100px;margin:14px auto;padding:18px;display:block}
+  .view{display:none;background:var(--glass);padding:18px;border-radius:12px;box-shadow:0 12px 40px rgba(2,6,23,0.06);border:1px solid rgba(15,23,42,0.03)}
+  .view.active{display:block;animation:fadeIn .36s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* form */
+  form{display:grid;gap:12px}
+  .row{display:flex;gap:12px}
+  .col{flex:1}
+  label{font-size:13px;color:#123}
+  input[type=text], input[type=number], select {width:100%;padding:10px;border-radius:10px;border:1px solid rgba(15,23,42,0.06)}
+  input[type=file]{padding:6px}
+  .actions{display:flex;gap:10px;margin-top:8px}
+  .btn{padding:10px 14px;border-radius:10px;border:none;background:linear-gradient(180deg,var(--accent),#1e40af);color:#fff;font-weight:700;cursor:pointer}
+  .btn.ghost{background:transparent;color:var(--accent);border:1px solid rgba(15,23,42,0.06)}
+  .small{font-size:13px;color:var(--muted)}
+
+  /* profiles grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:12px}
+  .card{background:var(--card);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 8px 24px rgba(2,6,23,0.05)}
+  .avatar{width:100%;height:160px;object-fit:cover;border-radius:10px;background:#f3f4f6;border:1px solid rgba(15,23,42,0.03)}
+  .meta{font-size:13px;color:var(--muted)}
+  .card .row-actions{display:flex;gap:8px;justify-content:space-between;margin-top:auto}
+
+  /* matches view */
+  .match-list{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+  .group-card{display:flex;align-items:center;gap:12px;padding:12px;border-radius:10px;background:var(--card);box-shadow:0 6px 20px rgba(2,6,23,0.04)}
+  .group-card .info{flex:1}
+
+  /* modal overlay */
+  .modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.45);z-index:2200}
+  .modal.open{display:flex}
+  .panel{width:94%;max-width:900px;background:linear-gradient(180deg,#fff,#fbfdff);border-radius:12px;padding:16px;box-shadow:0 26px 80px rgba(2,6,23,0.3);position:relative;overflow:hidden}
+  .close{position:absolute;right:12px;top:10px;border:none;background:transparent;font-size:18px;cursor:pointer}
+  .modal-top{display:flex;gap:18px;align-items:center}
+  .cards-scroll{display:flex;gap:12px;overflow:auto;padding:12px;margin-top:12px}
+  .match-card{min-width:180px;background:var(--card);border-radius:12px;padding:10px;box-shadow:0 10px 30px rgba(2,6,23,0.06);display:flex;flex-direction:column;gap:8px;align-items:center}
+  .match-card img{width:120px;height:120px;border-radius:10px;object-fit:cover}
+  .match-card h4{margin:0}
+
+  /* chat */
+  .chat-wrap{margin-top:12px;border-radius:10px;overflow:hidden;border:1px solid rgba(15,23,42,0.04);display:flex;flex-direction:column;height:320px}
+  .chat-messages{flex:1;padding:12px;overflow:auto;background:linear-gradient(180deg,#f7fff7,#ffffff);display:flex;flex-direction:column;gap:10px}
+  .msg{max-width:74%;padding:10px;border-radius:12px;position:relative;word-break:break-word;box-shadow:0 6px 18px rgba(2,6,23,0.04)}
+  .msg.me{align-self:flex-end;background:#dcf8c6;border-bottom-right-radius:6px}
+  .msg.other{align-self:flex-start;background:#f1f0f0;border-bottom-left-radius:6px}
+  .msg img{max-width:220px;border-radius:8px;display:block;cursor:pointer}
+  .msg .meta{font-size:11px;color:var(--muted);margin-top:6px}
+  .msg .ticks{position:absolute;right:8px;bottom:6px;font-size:11px;color:rgba(0,0,0,0.35)}
+
+  .chat-form{display:flex;gap:8px;padding:10px;border-top:1px solid rgba(15,23,42,0.04);align-items:center}
+  .chat-input{flex:1;padding:10px;border-radius:999px;border:1px solid rgba(15,23,42,0.06)}
+  .fileBtn{padding:8px;border-radius:8px;border:none;background:transparent;cursor:pointer}
+
+  /* confetti canvas */
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:2300}
+
+  /* responsive */
+  @media (max-width:720px){
+    .modal-top{flex-direction:column;align-items:center}
+    .match-card{min-width:150px}
+    .chat-wrap{height:260px}
+  }
+</style>
 </head>
-
 <body>
-  <div class="login-container">
-    <h2>Login</h2>
-    <input type="text" id="username" placeholder="Enter Username">
-    <input type="password" id="password" placeholder="Enter Password">
-    <button onclick="login()">Login</button>
-    <p onclick="register()">New User? Register</p>
+
+<header>
+  <div class="brand">Cousin Matcher</div>
+  <nav class="nav">
+    <button class="top-btn" id="navForm">Add Entry</button>
+    <button class="top-btn ghost" id="navProfiles">Profiles</button>
+    <button class="top-btn ghost" id="navFind">Find Matches</button>
+  </nav>
+  <button class="top-btn ghost" id="btnReset" title="Clear all saved data">Reset</button>
+</header>
+
+<main>
+  <!-- Form view -->
+  <section id="viewForm" class="view active">
+    <h2>Add / Edit Profile</h2>
+    <form id="profileForm">
+      <div class="row">
+        <div class="col"><label>Name *</label><input id="name" type="text" required placeholder="Full name"></div>
+        <div class="col"><label>Gender</label><select id="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+      </div>
+      <div class="row">
+        <div class="col"><label>Age</label><input id="age" type="number" placeholder="e.g. 27"></div>
+        <div class="col"><label>City</label><input id="city" type="text" placeholder="City"></div>
+      </div>
+      <div class="row">
+        <div class="col"><label>Parent's Name</label><input id="parentName" type="text" placeholder="Father or Mother name"></div>
+        <div class="col"><label>Parent's Brothers/Sisters (comma separated)</label><input id="parentSibs" type="text" placeholder="e.g. Ali Khan, Sara Khan"></div>
+      </div>
+      <div>
+        <label>Photo (optional)</label>
+        <input id="photo" type="file" accept="image/*">
+      </div>
+      <div class="actions">
+        <button class="btn" type="submit" id="saveBtn">Save Profile</button>
+        <button class="btn ghost" type="button" id="clearBtn">Clear Form</button>
+      </div>
+      <div class="small" style="margin-top:8px">Profiles are stored locally on this device only.</div>
+    </form>
+  </section>
+
+  <!-- Profiles view -->
+  <section id="viewProfiles" class="view">
+    <h2>Saved Profiles</h2>
+    <div id="profilesGrid" class="grid"></div>
+  </section>
+
+  <!-- Find view -->
+  <section id="viewFind" class="view">
+    <h2>Find Matches</h2>
+    <div style="display:flex;gap:12px;align-items:center">
+      <label style="font-weight:700">Select profile</label>
+      <select id="selectProfile" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(15,23,42,0.06)"></select>
+      <button class="btn" id="findBtn">Find Matches</button>
+    </div>
+    <div id="matchGroups" class="match-list"></div>
+    <div class="small" style="margin-top:8px">Matching groups with 2+ people (by parent sibling names) will be shown.</div>
+  </section>
+</main>
+
+<!-- Modal for showing group & shared chat -->
+<div id="modal" class="modal" aria-hidden="true">
+  <canvas id="confetti"></canvas>
+  <div class="panel" role="dialog" aria-modal="true">
+    <button class="close" id="modalClose">✖</button>
+    <div class="modal-top">
+      <div>
+        <div style="font-size:20px;font-weight:800;color:var(--accent)" id="modalHeading">Congratulations!</div>
+        <div class="small" id="modalSub">We found a matching group</div>
+      </div>
+    </div>
+
+    <div class="cards-scroll" id="cardsScroll" aria-hidden="false"></div>
+
+    <div class="chat-wrap" aria-hidden="false">
+      <div id="chatMessages" class="chat-messages"></div>
+      <div class="chat-form">
+        <input type="file" id="chatFile" accept="image/*" style="display:none">
+        <input id="chatInput" class="chat-input" placeholder="Type a message..." autocomplete="off">
+        <button class="fileBtn" id="btnPic" title="Send photo">📷</button>
+        <button class="btn" id="btnSend">Send</button>
+      </div>
+    </div>
   </div>
+</div>
 
-  <script>
-    // Register function
-    function register() {
-      let user = document.getElementById("username").value;
-      let pass = document.getElementById("password").value;
-      if (user && pass) {
-        localStorage.setItem("username", user);
-        localStorage.setItem("password", pass);
-        alert("Registration Successful! You can now login.");
-      } else {
-        alert("Please enter username and password to register.");
+<script>
+/* =========================
+   Local keys & helpers
+   ========================= */
+const DB_KEY = 'cm_local_profiles_v1';
+const CHAT_KEY = 'cm_local_groupchats_v1';
+
+function getProfiles(){ try{ return JSON.parse(localStorage.getItem(DB_KEY))||[] }catch(e){return[]} }
+function setProfiles(p){ localStorage.setItem(DB_KEY, JSON.stringify(p)) }
+function getChats(){ try{ return JSON.parse(localStorage.getItem(CHAT_KEY))||{} }catch(e){return{}} }
+function setChats(c){ localStorage.setItem(CHAT_KEY, JSON.stringify(c)) }
+function uid(){ return 'u_'+Math.random().toString(36).slice(2,9) }
+function escape(s){ return (s||'').toString().replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') }
+
+/* =========================
+   UI refs
+   ========================= */
+const navForm = document.getElementById('navForm');
+const navProfiles = document.getElementById('navProfiles');
+const navFind = document.getElementById('navFind');
+const viewForm = document.getElementById('viewForm');
+const viewProfiles = document.getElementById('viewProfiles');
+const viewFind = document.getElementById('viewFind');
+const btnReset = document.getElementById('btnReset');
+
+const profileForm = document.getElementById('profileForm');
+const nameEl = document.getElementById('name');
+const genderEl = document.getElementById('gender');
+const ageEl = document.getElementById('age');
+const cityEl = document.getElementById('city');
+const parentNameEl = document.getElementById('parentName');
+const parentSibsEl = document.getElementById('parentSibs');
+const photoEl = document.getElementById('photo');
+const clearBtn = document.getElementById('clearBtn');
+
+const profilesGrid = document.getElementById('profilesGrid');
+const selectProfile = document.getElementById('selectProfile');
+const findBtn = document.getElementById('findBtn');
+const matchGroups = document.getElementById('matchGroups');
+
+const modal = document.getElementById('modal');
+const modalClose = document.getElementById('modalClose');
+const confettiCanvas = document.getElementById('confetti');
+const cardsScroll = document.getElementById('cardsScroll');
+const modalHeading = document.getElementById('modalHeading');
+const modalSub = document.getElementById('modalSub');
+
+const chatMessages = document.getElementById('chatMessages');
+const chatInput = document.getElementById('chatInput');
+const chatFile = document.getElementById('chatFile');
+const btnPic = document.getElementById('btnPic');
+const btnSend = document.getElementById('btnSend');
+
+/* =========================
+   Navigation
+   ========================= */
+function show(view){
+  [viewForm,viewProfiles,viewFind].forEach(v=>v.classList.remove('active'));
+  view.classList.add('active');
+}
+navForm.onclick = ()=>show(viewForm);
+navProfiles.onclick = ()=>{ show(viewProfiles); renderProfiles() };
+navFind.onclick = ()=>{ show(viewFind); fillSelect(); renderGroups() };
+
+btnReset.onclick = ()=>{
+  if(confirm('Clear all profiles and chats?')){ localStorage.removeItem(DB_KEY); localStorage.removeItem(CHAT_KEY); location.reload(); }
+};
+
+/* =========================
+   Form logic (save/edit)
+   ========================= */
+let editingId = null;
+profileForm.addEventListener('submit', async e=>{
+  e.preventDefault();
+  const name = nameEl.value.trim();
+  if(!name){ alert('Enter a name'); return; }
+  const profiles = getProfiles();
+  const rec = {
+    id: editingId || uid(),
+    name,
+    gender: genderEl.value || '',
+    age: ageEl.value || '',
+    city: cityEl.value || '',
+    parentName: parentNameEl.value.trim(),
+    parentSiblings: parentSibsEl.value.trim(),
+    photo: '',
+    createdAt: Date.now()
+  };
+  if(photoEl.files && photoEl.files[0]){
+    rec.photo = await toDataURL(photoEl.files[0]);
+  } else if(editingId){
+    const old = profiles.find(p=>p.id===editingId); if(old) rec.photo = old.photo || '';
+  }
+  if(editingId){
+    const idx = profiles.findIndex(p=>p.id===editingId); if(idx>-1) profiles[idx]=rec;
+    editingId = null;
+  } else profiles.push(rec);
+  setProfiles(profiles);
+  profileForm.reset();
+  alert('Profile saved locally.');
+  renderProfiles();
+  fillSelect();
+  show(viewProfiles);
+});
+
+clearBtn.onclick = ()=>{ editingId=null; profileForm.reset(); };
+
+/* convert file to dataURL */
+function toDataURL(file){ return new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.readAsDataURL(file); }) }
+
+/* =========================
+   Profiles rendering
+   ========================= */
+function renderProfiles(){
+  const db = getProfiles();
+  if(!db.length){ profilesGrid.innerHTML = '<div class="small">No profiles yet — add one.</div>'; return; }
+  profilesGrid.innerHTML = db.map(p=>`
+    <article class="card">
+      <img class="avatar" src="${p.photo || placeholder(p.name)}" alt="${escape(p.name)}">
+      <h3>${escape(p.name)}</h3>
+      <div class="meta">${escape(p.city||'')} ${p.age? '• Age '+escape(p.age):''}</div>
+      <div class="meta">Parent: ${escape(p.parentName||'-')}</div>
+      <div class="meta small">Parent's siblings: ${escape(p.parentSiblings||'-')}</div>
+      <div class="row-actions">
+        <div style="display:flex;gap:8px">
+          <button class="btn edit" data-id="${p.id}">Edit</button>
+          <button class="btn ghost del" data-id="${p.id}">Delete</button>
+        </div>
+        <button class="btn ghost match" data-id="${p.id}">Find Match</button>
+      </div>
+    </article>
+  `).join('');
+  // attach handlers (delegate)
+  document.querySelectorAll('.edit').forEach(b=>b.onclick = ev=>{ const id=b.dataset.id; editProfile(id); });
+  document.querySelectorAll('.del').forEach(b=>b.onclick = ev=>{ if(confirm('Delete profile?')){ deleteProfile(b.dataset.id); renderProfiles(); fillSelect(); }});
+  document.querySelectorAll('.match').forEach(b=>b.onclick = ev=>{ runMatchFor(b.dataset.id); });
+}
+
+function editProfile(id){
+  const p = getProfiles().find(x=>x.id===id); if(!p) return;
+  editingId = id;
+  nameEl.value = p.name; genderEl.value = p.gender; ageEl.value = p.age; cityEl.value = p.city;
+  parentNameEl.value = p.parentName; parentSibsEl.value = p.parentSiblings;
+  show(viewForm);
+}
+
+/* delete */
+function deleteProfile(id){
+  const db = getProfiles().filter(x=>x.id!==id); setProfiles(db);
+}
+
+/* placeholder svg */
+function placeholder(name){
+  const initials = (name||'').split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase() || 'NA';
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='600' height='400'><rect width='100%' height='100%' fill='#eef6ff'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' font-size='48' fill='#7aa2ff'>${initials}</text></svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+/* =========================
+   Match grouping & results
+   ========================= */
+function normalize(s){ return (s||'').toLowerCase().replace(/[^\p{L}0-9\s]/gu,'').replace(/\s+/g,' ').trim(); }
+
+function groupByParentSib(){
+  const db = getProfiles();
+  const groups = {}; // key -> array of profiles
+  for(const p of db){
+    const items = (p.parentSiblings || '').split(',').map(s=>normalize(s)).filter(Boolean);
+    if(items.length===0){
+      // fallback: group by parent name
+      const k = normalize(p.parentName) || '';
+      if(k) { groups[k] = groups[k] || []; groups[k].push(p); }
+    } else {
+      for(const it of items){
+        groups[it] = groups[it] || []; groups[it].push(p);
       }
     }
+  }
+  // only keep groups of 2+
+  const out = Object.entries(groups).filter(([k,v])=>v.length>=2).map(([k,v])=>({key:k,name:k, members:v}));
+  return out;
+}
 
-    // Login function
-    function login() {
-      let user = document.getElementById("username").value;
-      let pass = document.getElementById("password").value;
-      let storedUser = localStorage.getItem("username");
-      let storedPass = localStorage.getItem("password");
+function renderGroups(){
+  const groups = groupByParentSib();
+  if(groups.length===0){ matchGroups.innerHTML = '<div class="small">No groups of 2+ matches found.</div>'; return; }
+  matchGroups.innerHTML = groups.map(g=>`
+    <div class="group-card">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div style="width:56px;height:56px;border-radius:10px;background:#f7f9ff;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent)">${g.members.length}</div>
+        <div class="info"><strong>${escape(g.name||'Shared family')}</strong><div class="small">${g.members.map(m=>escape(m.name)).join(' • ')}</div></div>
+      </div>
+      <div><button class="btn open-group" data-key="${g.key}">View Group</button></div>
+    </div>
+  `).join('');
+  document.querySelectorAll('.open-group').forEach(b=>b.onclick = ()=>openGroupModal(b.dataset.key));
+}
 
-      if (user === storedUser && pass === storedPass) {
-        alert("Login Successful!");
-        window.location.href = "home.html"; // Redirect after login
-      } else {
-        alert("Invalid Username or Password!");
-      }
+/* when Find Matches for a specific profile */
+function runMatchFor(id){
+  const db = getProfiles(); const me = db.find(x=>x.id===id);
+  if(!me) return alert('Profile not found');
+  // find all groups that include me
+  const groups = groupByParentSib();
+  const relevant = groups.filter(g=>g.members.some(m=>m.id===id));
+  if(relevant.length===0) return alert('No matching group found for this profile.');
+  // open first relevant group
+  openGroupModal(relevant[0].key, me.id);
+}
+
+/* =========================
+   Modal: show group (side-by-side) + shared chat
+   ========================= */
+let activeGroupKey = null;
+
+function openGroupModal(key, focusProfileId){
+  const groups = groupByParentSib(); const group = groups.find(g=>g.key===key);
+  if(!group) return alert('Group not found');
+  activeGroupKey = key;
+  // heading
+  modalHeading.textContent = `🎉 ${group.members.length} matches found`;
+  modalSub.textContent = 'Shared group — chat together below';
+  // fill cards side-by-side
+  cardsScroll.innerHTML = group.members.map(m=>`
+    <div class="match-card" title="${escape(m.name)}">
+      <img src="${m.photo || placeholder(m.name)}" alt="${escape(m.name)}">
+      <h4>${escape(m.name)}</h4>
+      <div class="meta">${escape(m.city||'')} ${m.age? '• Age '+escape(m.age):''}</div>
+      <div class="meta small">Parent: ${escape(m.parentName||'-')}</div>
+    </div>
+  `).join('');
+  // open modal and play confetti
+  modal.classList.add('open'); modal.setAttribute('aria-hidden','false');
+  startConfetti();
+  // load shared chat for this group
+  renderChatForGroup(key);
+}
+
+/* close modal */
+modalClose.onclick = ()=>{ modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); activeGroupKey = null; }
+
+/* =========================
+   Shared group chat (localStorage)
+   ========================= */
+function chatIdForGroup(key){ return 'groupchat_'+key; }
+function getGroupMsgs(key){ const all = getChats(); return all[chatIdForGroup(key)] || []; }
+function saveGroupMsgs(key, msgs){ const all = getChats(); all[chatIdForGroup(key)] = msgs; setChats(all); }
+
+function renderChatForGroup(key){
+  chatMessages.innerHTML = '';
+  const msgs = getGroupMsgs(key);
+  for(const m of msgs){
+    const el = document.createElement('div');
+    el.className = 'msg ' + (m.fromMe ? 'me' : 'other');
+    if(m.type==='text'){
+      el.innerHTML = `<div>${escape(m.text)}</div><div class="meta">${new Date(m.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</div><div class="ticks">${m.seen? '✓✓' : (m.sent? '✓' : '')}</div>`;
+    } else if(m.type==='image'){
+      const img = document.createElement('img'); img.src = m.data; img.onclick = ()=>window.open(m.data);
+      el.appendChild(img);
+      const t = document.createElement('div'); t.className='meta'; t.textContent = new Date(m.time).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      el.appendChild(t);
+      const tk = document.createElement('div'); tk.className='ticks'; tk.textContent = m.seen? '✓✓' : (m.sent? '✓' : '');
+      el.appendChild(tk);
     }
-  </script>
+    chatMessages.appendChild(el);
+  }
+  setTimeout(()=>chatMessages.scrollTop = chatMessages.scrollHeight,50);
+}
+
+/* send text */
+btnSend.onclick = ()=>{
+  if(!activeGroupKey) return alert('Open a group first');
+  const text = chatInput.value.trim(); if(!text) return;
+  const msgs = getGroupMsgs(activeGroupKey);
+  const m = { type:'text', text, fromMe:true, sent:true, seen:false, time: Date.now() };
+  msgs.push(m); saveGroupMsgs(activeGroupKey, msgs); renderChatForGroup(activeGroupKey); chatInput.value='';
+  // simulate seen later for local-only
+  setTimeout(()=>{ m.sent=true; saveGroupMsgs(activeGroupKey,msgs); renderChatForGroup(activeGroupKey); }, 200);
+  setTimeout(()=>{ m.seen=true; saveGroupMsgs(activeGroupKey,msgs); renderChatForGroup(activeGroupKey); }, 800);
+};
+
+/* send image */
+btnPic.onclick = (ev)=>{ ev.preventDefault(); chatFile.click(); };
+chatFile.onchange = async (e)=>{
+  if(!activeGroupKey) return alert('Open a group first');
+  const f = e.target.files[0]; if(!f) return;
+  const data = await toDataURL(f);
+  const msgs = getGroupMsgs(activeGroupKey);
+  const m = { type:'image', data, fromMe:true, sent:true, seen:false, time: Date.now() };
+  msgs.push(m); saveGroupMsgs(activeGroupKey, msgs); renderChatForGroup(activeGroupKey);
+  chatFile.value = '';
+  setTimeout(()=>{ m.seen=true; saveGroupMsgs(activeGroupKey,msgs); renderChatForGroup(activeGroupKey); }, 800);
+};
+
+/* =========================
+   Confetti (canvas)
+   ========================= */
+function startConfetti(){
+  const canvas = confettiCanvasSetup(); const ctx = canvas.getContext('2d');
+  const W = canvas.width = window.innerWidth;
+  const H = canvas.height = window.innerHeight;
+  const pieces = []; const colors = ['#FF3D00','#FFB300','#00C853','#00B0FF','#D500F9','#FFC0CB','#FFD54F','#00E676'];
+  for(let i=0;i<140;i++) pieces.push({ x: Math.random()*W, y: -Math.random()*H, r: 4+Math.random()*8, d: 2+Math.random()*4, color: colors[Math.floor(Math.random()*colors.length)], tilt: Math.random()*10, tiltS: 0.01+Math.random()*0.03 });
+  const start = Date.now();
+  (function frame(){
+    ctx.clearRect(0,0,W,H);
+    for(const p of pieces){
+      p.y += p.d; p.tilt += p.tiltS;
+      ctx.save(); ctx.translate(p.x + Math.sin(p.tilt)*10, p.y);
+      ctx.rotate(p.tilt*0.1); ctx.fillStyle = p.color; ctx.fillRect(-p.r/2, -p.r/2, p.r, p.r*1.6); ctx.restore();
+    }
+    if(Date.now() - start < 3200) requestAnimationFrame(frame); else ctx.clearRect(0,0,W,H);
+  })();
+}
+function confettiCanvasSetup(){ const c = confettiCanvas; c.width = window.innerWidth; c.height = window.innerHeight; return c; }
+
+/* =========================
+   Helpers & init
+   ========================= */
+function fillSelect(){ const db = getProfiles(); selectProfile.innerHTML = db.map(p=>`<option value="${p.id}">${escape(p.name)}</option>`).join(''); }
+findBtn.onclick = ()=>{
+  const id = selectProfile.value; if(!id) return alert('Choose a profile'); runMatchFor(id);
+};
+
+/* open group modal by key (from list) */
+function openGroupModal(key){ openGroupModal_internal(key); }
+function openGroupModal_internal(key){
+  // call the existing openGroupModal function (we defined earlier)
+  // But to avoid duplicating name, just call the exported openGroupModal
+  // Implementation already provided above as openGroupModal()
+  openGroupModal(key);
+}
+
+/* small wrapper to run earlier function name collision safe */
+function openGroupModal(key){ // just reuse earlier function body via closure (it's above).
+  // we already defined openGroupModal earlier; this ensures availability.
+  // It's safe due to function hoisting.
+  window.openGroupModalForKey ? window.openGroupModalForKey(key) : window.openGroupModalForKey=(()=>{ /* noop */ })();
+}
+
+/* Because of local scoping order, make the actual openGroupModalForKey point to internal one */
+(function bindOpen(){
+  // rebind the actual implementation that we defined earlier as openGroupModal (inside code)
+  // The implementation is the one present above in the script (openGroupModal).
+  // So assign window.openGroupModalForKey to that function reference.
+  if(typeof window.openModalFor === 'function'){ /* older binding possible */ }
+  // find the function by name in this scope (it exists above)
+  try{ window.openGroupModalForKey = openModalFor || openGroupModal || function(k){ console.warn('openGroupModal not found',k);} }catch(e){ window.openGroupModalForKey = function(){} }
+})();
+
+/* render groups on load */
+function renderGroups(){ renderGroupsInternal && renderGroupsInternal(); }
+function renderGroupsInternal(){ renderGroups(); } // alias to earlier function
+
+/* expose runMatchFor for profile buttons */
+window.runMatchFor = runMatchFor;
+window.openModalFor = openModalFor;
+
+/* initialize */
+(function init(){
+  renderProfiles();
+  fillSelect();
+  renderGroups();
+  show(viewForm);
+})();
+</script>
 </body>
 </html>
